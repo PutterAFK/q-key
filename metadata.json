@@ -1,0 +1,6 @@
+{
+  "name": "Quantum Quest",
+  "description": "An interactive, fully gamified learning and simulation platform for the BB84 Quantum Key Distribution (QKD) protocol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
