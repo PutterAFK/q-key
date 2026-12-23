@@ -69,3 +69,23 @@
 .animate-float-slow {
   animation: floatSlow 5s ease-in-out infinite;
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #qkey-printable-certificate,
+  #qkey-printable-certificate * {
+    visibility: visible;
+  }
+  #qkey-printable-certificate {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    max-width: 820px;
+    background: #0d1528 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
