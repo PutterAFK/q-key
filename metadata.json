@@ -1,6 +1,6 @@
 {
-  "name": "Quantum Quest",
-  "description": "An interactive, fully gamified learning and simulation platform for the BB84 Quantum Key Distribution (QKD) protocol.",
+  "name": "Q-KEY — Quantum Key Distribution Learning Platform",
+  "description": "AI-powered educational, simulation, and research platform focused on Quantum Key Distribution (QKD), BB84 protocol, and quantum communication.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

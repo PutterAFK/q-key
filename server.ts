@@ -1,296 +1,232 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
+import { createServer as createViteServer } from 'vite';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
-import fs from 'fs';
+import { handleAiChat } from './server/geminiService.js';
+import { QKEY_KNOWLEDGE_BASE, queryKnowledgeBase } from './src/services/ragKnowledgeBase.js';
+import { getFirebaseAdminStatus, verifyFirebaseBearerToken } from './server/firebaseAdmin.js';
 
 dotenv.config();
 
-// Fix types for ESM globals
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const app = express();
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-// Statistics Database Interface
-interface Stats {
-  totalVisitors: number;
-  totalPhotons: number;
-  totalKeys: number;
-  totalQuizzes: number;
-  totalMissions: number;
+// Basic security headers
+app.use((_req: Request, res: Response, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// Simple in-memory rate limiter for AI endpoints (30 requests / minute / IP)
+const aiRateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const AI_RATE_LIMIT_MAX = 30;
+const AI_RATE_LIMIT_WINDOW_MS = 60_000;
+
+function aiRateLimiter(req: Request, res: Response, next: () => void) {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const entry = aiRateLimitMap.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    aiRateLimitMap.set(ip, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
+    return next();
+  }
+
+  if (entry.count >= AI_RATE_LIMIT_MAX) {
+    return res.status(429).json({
+      error: 'Too many AI requests. Please wait a minute and try again.',
+    });
+  }
+
+  entry.count += 1;
+  return next();
 }
 
-const STATS_FILE = path.join(process.cwd(), 'stats.json');
+// Body parser: keep global limit small (1MB); allow 25MB only for PDF upload endpoint
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-function getStats(): Stats {
-  const defaultStats: Stats = {
-    totalVisitors: 1248,
-    totalPhotons: 42800,
-    totalKeys: 8240,
-    totalQuizzes: 1450,
-    totalMissions: 1120
-  };
+// Firebase Admin Status Check Endpoint
+app.get('/api/firebase/status', (_req: Request, res: Response) => {
+  const status = getFirebaseAdminStatus();
+  res.json(status);
+});
 
+// Firebase Token Verification Endpoint (Accepts Bearer Token from Frontend)
+app.get('/api/firebase/verify-token', async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  const result = await verifyFirebaseBearerToken(authHeader);
+
+  if (!result.valid) {
+    return res.status(result.statusCode).json({
+      valid: false,
+      error: result.error,
+    });
+  }
+
+  return res.status(200).json({
+    valid: true,
+    uid: result.uid,
+    authTime: result.decodedToken?.auth_time,
+    issuer: result.decodedToken?.iss,
+    signProvider: result.decodedToken?.firebase?.sign_in_provider,
+  });
+});
+
+// Health Check API
+app.get('/api/ai/health', (_req: Request, res: Response) => {
+  const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY');
+  res.json({
+    status: 'ok',
+    service: 'Q-KEY AI Quantum Intelligence Assistant',
+    model: 'gemini-3.8-flash',
+    engine: hasGeminiKey ? 'Gemini 3.8 Flash (Active)' : 'Q-KEY Verified Quantum RAG Engine (Fallback)',
+    hasGeminiKey,
+    knowledgeBaseSourcesCount: QKEY_KNOWLEDGE_BASE.length,
+    timestamp: Date.now(),
+  });
+});
+
+// Sources List API
+app.get('/api/ai/sources', (req: Request, res: Response) => {
+  const query = (req.query.q as string) || '';
+  if (query.trim()) {
+    const results = queryKnowledgeBase(query, 10);
+    return res.json({ sources: results });
+  }
+  return res.json({ sources: QKEY_KNOWLEDGE_BASE });
+});
+
+// Chat API Endpoint
+app.post('/api/ai/chat', aiRateLimiter, async (req: Request, res: Response) => {
   try {
-    if (fs.existsSync(STATS_FILE)) {
-      const data = fs.readFileSync(STATS_FILE, 'utf-8');
-      return { ...defaultStats, ...JSON.parse(data) };
-    } else {
-      fs.writeFileSync(STATS_FILE, JSON.stringify(defaultStats, null, 2));
-      return defaultStats;
+    const payload = req.body;
+    if (!payload || !payload.message) {
+      return res.status(400).json({ error: 'Message is required' });
     }
-  } catch (error) {
-    console.error('Error reading stats file:', error);
-    return defaultStats;
+
+    const response = await handleAiChat(payload);
+    return res.json(response);
+  } catch (error: any) {
+    console.error('[API /api/ai/chat] Error:', error);
+    return res.status(500).json({
+      error: 'Failed to process AI chat request',
+      details: error?.message || 'Internal Server Error',
+    });
   }
-}
+});
 
-function saveStats(stats: Stats) {
+// Dedicated Paper Analyzer Endpoint (allows up to 25MB for base64 PDF uploads)
+app.post('/api/ai/analyze-paper', aiRateLimiter, express.json({ limit: '25mb' }), async (req: Request, res: Response) => {
   try {
-    fs.writeFileSync(STATS_FILE, JSON.stringify(stats, null, 2));
-  } catch (error) {
-    console.error('Error writing stats file:', error);
-  }
-}
-
-// Assessment scoring database
-interface AssessmentData {
-  preTestScore: number | null;
-  postTestScore: number | null;
-}
-
-const ASSESSMENT_FILE = path.join(process.cwd(), 'assessment.json');
-
-function getAssessment(): AssessmentData {
-  const defaultAssessment: AssessmentData = {
-    preTestScore: null,
-    postTestScore: null,
-  };
-
-  try {
-    if (fs.existsSync(ASSESSMENT_FILE)) {
-      const data = fs.readFileSync(ASSESSMENT_FILE, 'utf-8');
-      return { ...defaultAssessment, ...JSON.parse(data) };
-    } else {
-      fs.writeFileSync(ASSESSMENT_FILE, JSON.stringify(defaultAssessment, null, 2));
-      return defaultAssessment;
+    const { filename, base64Data, mimeType, language = 'en', customQuery } = req.body;
+    if (!base64Data) {
+      return res.status(400).json({ error: 'Paper document content is required' });
     }
-  } catch (error) {
-    console.error('Error reading assessment file:', error);
-    return defaultAssessment;
-  }
-}
 
-function saveAssessment(data: AssessmentData) {
+    const isThai = language === 'th';
+    const analysisPrompt = isThai
+      ? `กรุณาวิเคราะห์เอกสารงานวิจัยควอนตัม "${filename || 'เอกสารที่อัปโหลด'}" อย่างละเอียดตามโครงสร้างทางวิทยาศาสตร์ต่อไปนี้:
+1. บทคัดย่อ (Abstract Summary)
+2. วัตถุประสงค์การวิจัย (Research Objectives)
+3. ระเบียบวิธีวิจัย (Methodology & Theoretical Framework)
+4. การตั้งค่าการทดลอง (Experimental Setup / Optical Architecture)
+5. ผลการทดลองและค่าชี้วัดสำคัญ (Key Results, QBER, Key Rates, Transmission Distance)
+6. ข้อจำกัดของการวิจัย (Limitations & Vulnerabilities)
+7. ทิศทางการวิจัยในอนาคต (Future Work)
+${customQuery ? `\nคำถามเพิ่มเติมจากผู้ใช้: ${customQuery}` : ''}
+
+ข้อกำหนดสำคัญ:
+- อ้างอิงหมายเลขหน้าหรือหัวข้อสำหรับข้อค้นพบแต่ละข้อ
+- หากเอกสารไม่ได้ระบุข้อมูลในหัวข้อใด ให้ระบุอย่างชัดเจนว่า "เอกสารไม่ได้ระบุข้อมูลนี้"
+- รักษาความถูกต้องทางวิทยาศาสตร์และคำศัพท์เฉพาะทาง (เช่น BB84, QBER, SPAD, SNSPD, Dark Counts)`
+      : `Please provide a rigorous academic analysis of the quantum research document "${filename || 'Uploaded Document'}" covering the following 7 core sections:
+1. Abstract & Core Claim
+2. Research Objectives
+3. Methodology & Theoretical Framework
+4. Experimental Setup (Optical Architecture, Photon Source, Detector Type, Wavelength)
+5. Key Results & Metrics (QBER, Secret Key Rate, Distance, Channel Loss)
+6. Limitations & Vulnerabilities (e.g., trusted nodes, PNS attacks, detector saturation)
+7. Future Work & Open Problems
+${customQuery ? `\nUser Specific Question: ${customQuery}` : ''}
+
+Strict Guidelines:
+- Include page references or section headings for all extracted claims.
+- If the document lacks sufficient data for any section, explicitly declare: "The document does not provide sufficient data for this section."
+- Preserve exact physical units and scientific terminology (e.g., BB84, MUB, QBER, Poissonian distribution, CSS codes).`;
+
+    const response = await handleAiChat({
+      mode: 'paper_analyzer',
+      message: analysisPrompt,
+      language,
+      pdfAttachment: {
+        filename: filename || 'uploaded_paper.pdf',
+        base64Data,
+        mimeType: mimeType || 'application/pdf',
+      },
+    });
+
+    return res.json(response);
+  } catch (error: any) {
+    console.error('[API /api/ai/analyze-paper] Error:', error);
+    return res.status(500).json({
+      error: 'Failed to analyze research paper',
+      details: error?.message || 'Internal Server Error',
+    });
+  }
+});
+
+// Dedicated Simulation Analysis Endpoint
+app.post('/api/ai/simulation-analysis', aiRateLimiter, async (req: Request, res: Response) => {
   try {
-    fs.writeFileSync(ASSESSMENT_FILE, JSON.stringify(data, null, 2));
-  } catch (error) {
-    console.error('Error writing assessment file:', error);
-  }
-}
+    const { simulationState, query, language = 'en' } = req.body;
+    if (!simulationState) {
+      return res.status(400).json({ error: 'simulationState is required' });
+    }
 
+    const defaultQuery = language === 'th' 
+      ? 'ช่วยวิเคราะห์ผลการจำลอง BB84 ชุดนี้อย่างละเอียด ทั้งอัตราการร่อนกุญแจ ค่า QBER สาเหตุของความคลาดเคลื่อน และความปลอดภัยเทียบกับเกณฑ์ Shor-Preskill'
+      : 'Provide a thorough scientific audit of this BB84 simulation run, including sifting yield, measured QBER, physical cause of any bit errors, and security verdict against the Shor-Preskill bound.';
+
+    const response = await handleAiChat({
+      mode: 'simulation_assistant',
+      message: query || defaultQuery,
+      language,
+      context: {
+        simulationState,
+        currentPage: 'simulation',
+      },
+    });
+
+    return res.json(response);
+  } catch (error: any) {
+    console.error('[API /api/ai/simulation-analysis] Error:', error);
+    return res.status(500).json({
+      error: 'Failed to analyze simulation state',
+      details: error?.message || 'Internal Server Error',
+    });
+  }
+});
+
+// Serve frontend with Vite middlewares in dev or static in production
 async function startServer() {
-  const app = express();
-  const PORT = 3000;
-
-  app.use(express.json());
-
-  // Initialize server-side Gemini client safely
-  let ai: GoogleGenAI | null = null;
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (apiKey && apiKey !== 'MY_GEMINI_API_KEY') {
-    try {
-      ai = new GoogleGenAI({
-        apiKey: apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
-        },
-      });
-      console.log('Gemini AI initialized successfully.');
-    } catch (e) {
-      console.error('Failed to initialize Gemini AI Client:', e);
-    }
+  if (process.env.NODE_ENV === 'production') {
+    app.use(express.static(path.resolve(process.cwd(), 'dist')));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.resolve(process.cwd(), 'dist', 'index.html'));
+    });
   } else {
-    console.warn('GEMINI_API_KEY environment variable is not configured or uses placeholder.');
-  }
-
-  // --- API Routes ---
-
-  // Health check
-  app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', apiConfigured: !!ai });
-  });
-
-  // Get current educational statistics
-  app.get('/api/stats', (req, res) => {
-    try {
-      const stats = getStats();
-      res.json(stats);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message || 'Error getting stats' });
-    }
-  });
-
-  // Increment and get visitor count
-  app.post('/api/stats/visit', (req, res) => {
-    try {
-      const stats = getStats();
-      stats.totalVisitors += 1;
-      saveStats(stats);
-      res.json(stats);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message || 'Error updating visitor stats' });
-    }
-  });
-
-  // Increment specific action metric
-  app.post('/api/stats/update', (req, res) => {
-    try {
-      const { type, amount = 1 } = req.body;
-      const stats = getStats();
-      if (type === 'photons') {
-        stats.totalPhotons += amount;
-      } else if (type === 'keys') {
-        stats.totalKeys += amount;
-      } else if (type === 'quizzes') {
-        stats.totalQuizzes += amount;
-      } else if (type === 'missions') {
-        stats.totalMissions += amount;
-      }
-      saveStats(stats);
-      res.json(stats);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message || 'Error updating metric stats' });
-    }
-  });
-
-  // Get assessment results
-  app.get('/api/assessment', (req, res) => {
-    try {
-      const assessment = getAssessment();
-      res.json(assessment);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message || 'Error getting assessment' });
-    }
-  });
-
-  // Update assessment results
-  app.post('/api/assessment', (req, res) => {
-    try {
-      const { preTestScore, postTestScore } = req.body;
-      const assessment = getAssessment();
-      if (preTestScore !== undefined) {
-        assessment.preTestScore = preTestScore;
-      }
-      if (postTestScore !== undefined) {
-        assessment.postTestScore = postTestScore;
-      }
-      saveAssessment(assessment);
-      res.json(assessment);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message || 'Error saving assessment' });
-    }
-  });
-
-  // Chat with Quantum Guide AI
-  app.post('/api/chat', async (req, res) => {
-    const { messages, simulatorState } = req.body;
-
-    if (!messages || !Array.isArray(messages)) {
-      res.status(400).json({ error: 'Invalid messages format' });
-      return;
-    }
-
-    // Prepare system instructions context
-    let systemInstruction = `You are "Quantum Guide AI", an expert learning assistant for the Quantum Quest platform, a platform specialized in teaching the BB84 QKD (Quantum Key Distribution) protocol.
-
-Keep your explanations friendly, easy to understand, educational, and scientifically precise. State visual representations simply.
-Respond in the language of the user's latest prompt (Thai if Thai, English if English).
-
-Context:
-- BB84 uses 2 conjugate bases: + (Rectilinear) and x (Diagonal).
-- Photons are polarized:
-  * In + base: Bit 0 is Vertical (↕), Bit 1 is Horizontal (↔).
-  * In x base: Bit 0 is Diagonal 135° (↖), Bit 1 is Diagonal 45° (↗).
-- Bob measures with a random basis. If it matches, he gets 100% correct bit. If not, 50% random chance.
-- Eve's active intercept-resend attack forces 25% errors (QBER) in sifted key because she disrupts quantum superposition.
-- Absolute security is based on No-Cloning Theorem and Heisenberg's Uncertainty Principle.
-- If QBER > 11%, they discard the key.
-
-`;
-
-    if (simulatorState) {
-      systemInstruction += `\n\nCurrent Simulator Status to help explain the user's current situation:
-- Alice sent bit: ${simulatorState.aliceBit}, basis: ${simulatorState.aliceBasis}
-- Bob chose basis: ${simulatorState.bobBasis}
-- Eve Attack is: ${simulatorState.eveActive ? 'ENABLED (Intercept-and-Resend)' : 'DISABLED (Secure Channel)'}
-- Key size generated: ${simulatorState.keyLength} bits
-- Estimated QBER: ${simulatorState.qber}%
-\n`;
-    }
-
-    if (!ai) {
-      // Return a simulated high-quality response if API Key is not set or placeholder
-      const lastMessage = messages[messages.length - 1]?.text || '';
-      const isThai = /[\u0e00-\u0e7f]/.test(lastMessage);
-
-      let fallbackText = '';
-      if (isThai) {
-        fallbackText = `ขออภัยครับ ขณะนี้ระบบไม่ได้เชื่อมต่อกุญแจลับ API (GEMINI_API_KEY) แต่ผมสามารถตอบคำถามจำลองได้ดังนี้ครับ:\n\n**BB84 QKD** เป็นโปรโตคอลแลกเปลี่ยนกุญแจความลับเชิงควอนตัม ซึ่งอาศัยหลักการทางรูปฟิสิกส์ (เช่น ทฤษฎีการห้ามโคลนนิ่ง - No-Cloning Theorem) ทำให้ผู้รับคือบ๊อบและผู้ส่งคืออลิซพบว่ามีบุคคลที่สาม (อีฟ) มาทำการดักจับวัดค่ากลางทางได้โดยดูจากค่าอัตราความผิดพลาดควอนตัม (QBER) หากค่า QBER สูงกว่า 11% กุญแจลับชุดนั้นจะถูกคัดทิ้งทันทีเพื่อประโยชน์ในด้านความปลอดภัยอย่างสมบูรณ์แบบครับ!`;
-      } else {
-        fallbackText = `No GEMINI_API_KEY is currently initialized, but here is a quick overview of BB84:\n\n**BB84 QKD** is a Quantum Key Distribution protocol. It allows Alice and Bob to trade secure cryptographic keys. By measuring physical properties of single photons (polarizations), any interception by an eavesdropper (Eve) immediately modifies the state of the particles. Hence establishing an abnormal Quantum Bit Error Rate (QBER). If QBER exceeds 11% (classically ~25% under full attack), the key is discarded to ensure mathematically complete security!`;
-      }
-
-      res.json({ text: fallbackText });
-      return;
-    }
-
-    try {
-      // Map structures to format required by the latest SDK
-      const contents = messages.map((m) => ({
-        role: m.sender === 'user' ? 'user' : 'model',
-        parts: [{ text: m.text }],
-      }));
-
-      const modelName = 'gemini-3.5-flash';
-      const result = await ai.models.generateContent({
-        model: modelName,
-        contents: contents,
-        config: {
-          systemInstruction: systemInstruction,
-          temperature: 0.7,
-        },
-      });
-
-      res.json({ text: result.text });
-    } catch (error: any) {
-      console.error('Error generating content from Gemini API:', error);
-      res.status(500).json({ error: error.message || 'Error executing AI Guide' });
-    }
-  });
-
-  // --- Serve Frontend Application ---
-
-  if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*all', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Quantum Quest running at http://localhost:${PORT}`);
+    console.log(`[Q-KEY Full-Stack] Server running on http://0.0.0.0:${PORT}`);
   });
 }
 

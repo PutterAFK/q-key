@@ -1,0 +1,34 @@
+{
+  "entities": {
+    "DiagnosticConnectionTest": {
+      "title": "DiagnosticConnectionTest",
+      "description": "Short-lived diagnostic probe written during Firebase connection verification.",
+      "type": "object",
+      "properties": {
+        "testId": {
+          "type": "string",
+          "description": "Unique identifier for this diagnostic probe."
+        },
+        "uid": {
+          "type": "string",
+          "description": "The authenticated anonymous UID that generated this probe."
+        },
+        "testTimestamp": {
+          "type": "number",
+          "description": "Epoch timestamp of test execution."
+        },
+        "testType": {
+          "type": "string",
+          "description": "Classification of connection test."
+        }
+      },
+      "required": ["testId", "uid", "testTimestamp", "testType"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}/_connection_tests/{testId}": {
+      "schema": "DiagnosticConnectionTest",
+      "description": "Diagnostic probe subcollection scoped strictly to the authenticated user's UID."
+    }
+  }
+}
