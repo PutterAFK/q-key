@@ -30,7 +30,8 @@ import {
   BarChart3,
   Waves,
   HelpCircle,
-  Hash
+  Hash,
+  Download
 } from 'lucide-react';
 import { PhotonTransmission, SimulationMode, QuantumBasis } from '../types';
 import { generateBB84Photons, computeSimulationMetrics } from '../services/bb84Engine';
@@ -469,6 +470,44 @@ export const SimulationView: React.FC<SimulationViewProps> = ({
       setCopiedKey(true);
       setTimeout(() => setCopiedKey(false), 2000);
     }
+  };
+
+  const handleExportCsv = () => {
+    if (!photons.length) return;
+    const headers = [
+      'Index',
+      'AliceBit',
+      'AliceBasis',
+      'Polarization',
+      'EveIntercepted',
+      'EveBasis',
+      'BobBasis',
+      'BobBit',
+      'BasisMatch',
+      'BitError',
+    ];
+    const rows = photons.map((p, idx) => [
+      idx + 1,
+      p.aliceBit,
+      p.aliceBasis,
+      p.polarizationAngle ?? '',
+      p.eveIntercepted ? 'YES' : 'NO',
+      p.eveBasis ?? '',
+      p.bobBasis,
+      p.bobBit,
+      p.basisMatch ? 'MATCH' : 'DISCARD',
+      p.isError ? 'ERROR' : 'OK',
+    ]);
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `qkey-bb84-simulation-${photons.length}photons.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // 7 Process Steps according to BB84 protocol
@@ -1277,8 +1316,18 @@ export const SimulationView: React.FC<SimulationViewProps> = ({
             </span>
           </div>
 
-          {/* Copy and OTP bridge buttons */}
-          <div className="flex items-center gap-2">
+          {/* Copy, Export CSV and OTP bridge buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            {photons.length > 0 && (
+              <button
+                onClick={handleExportCsv}
+                className="px-3 py-1.5 rounded-lg bg-[#080D1B] hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 font-mono text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{language === 'th' ? 'ส่งออก CSV' : 'Export CSV'}</span>
+              </button>
+            )}
+
             {fullMetrics.aliceSiftedKey && (
               <button
                 onClick={handleCopyKey}
