@@ -179,11 +179,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onOpenAiAssistant}
-            className="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium bg-gradient-to-r from-purple-900/60 to-cyan-900/60 border border-purple-400/40 text-purple-200 hover:text-white hover:border-cyan-400 transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.2)]"
+            className="hidden 2xl:flex px-3 py-1.5 rounded-md text-xs font-medium bg-gradient-to-r from-purple-900/60 to-cyan-900/60 border border-purple-400/40 text-purple-200 hover:text-white hover:border-cyan-400 transition-all items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.2)]"
             title={t('nav.ask_ai')}
           >
             <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-            <span className="hidden sm:inline">{t('nav.ask_ai')}</span>
+            <span>{t('nav.ask_ai')}</span>
           </button>
 
           <button

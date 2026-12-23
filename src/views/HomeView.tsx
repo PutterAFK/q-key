@@ -13,6 +13,7 @@ import {
 import { NavigationPage } from '../types';
 import { getCurriculumLevels, getLocalizedCaseStudies, getLocalizedResearch } from '../data/localizedData';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { loadAssessmentState } from '../services/assessmentStore';
 
 interface HomeViewProps {
@@ -22,6 +23,7 @@ interface HomeViewProps {
 
 export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
   const curriculumLevels = getCurriculumLevels(language);
   const caseStudies = getLocalizedCaseStudies(language);
   const researchDocs = getLocalizedResearch(language);
@@ -29,19 +31,30 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
   const isPreTestCompleted = assessmentState.preTestAttempt?.status === 'completed';
 
   return (
-    <div className="space-y-24 py-8">
+    <div className="space-y-14 lg:space-y-20 py-8">
       
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#111A2E] via-[#0D1527] to-[#0A0F1F] border border-cyan-500/20 p-8 sm:p-12 lg:p-16">
-        {/* Subtle background glow */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#111A2E] via-[#0D1527] to-[#0A0F1F] border border-cyan-500/20 p-6 sm:p-10 lg:p-14 shadow-[0_0_50px_rgba(0,229,255,0.06)]">
+        {/* Subtle quantum grid + ambient glow */}
+        <div className="absolute inset-0 quantum-grid pointer-events-none opacity-80" />
+        <div className="absolute -top-24 right-1/4 w-96 h-96 bg-cyan-500/12 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 right-0 w-80 h-80 bg-purple-500/12 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-cyan-950/80 border border-cyan-500/30 text-xs font-mono text-cyan-300">
-            <Atom className="w-3.5 h-3.5 text-cyan-400" />
-            <span>{t('home.badge')}</span>
-          </div>
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            {user && (
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-xs text-emerald-300 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  {language === 'th' ? `ยินดีต้อนรับ, ${user.displayName}` : `Welcome back, ${user.displayName}`}
+                </span>
+              </div>
+            )}
+
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-cyan-950/80 border border-cyan-500/30 text-xs font-mono text-cyan-300">
+              <Atom className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{t('home.badge')}</span>
+            </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.2]" style={{ textWrap: 'balance' }}>
             {t('home.hero_title_1')}{' '}
@@ -102,6 +115,49 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
             <span className="flex items-center gap-1.5">
               <Atom className="w-4 h-4 text-purple-400" /> {t('home.tag_no_cloning')}
             </span>
+          </div>
+          </div>
+
+          {/* Right-side Quantum BB84 Visual Card */}
+          <div className="lg:col-span-5">
+            <div className="quantum-card animate-float-slow rounded-2xl p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-cyan-300 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                  BB84 Live States
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">
+                  QBER &lt; 11%
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { ket: '|0⟩', angle: '0°', basis: '+', label: 'Horizontal', color: 'text-cyan-300 border-cyan-500/30 bg-cyan-950/30' },
+                  { ket: '|1⟩', angle: '90°', basis: '+', label: 'Vertical', color: 'text-sky-300 border-sky-500/30 bg-sky-950/30' },
+                  { ket: '|+⟩', angle: '45°', basis: '×', label: 'Diagonal +', color: 'text-purple-300 border-purple-500/30 bg-purple-950/30' },
+                  { ket: '|-⟩', angle: '135°', basis: '×', label: 'Diagonal -', color: 'text-indigo-300 border-indigo-500/30 bg-indigo-950/30' },
+                ].map((state) => (
+                  <div
+                    key={state.ket}
+                    className={`rounded-xl border p-3.5 text-center space-y-1 transition-transform hover:scale-[1.03] ${state.color}`}
+                  >
+                    <div className="text-lg font-mono font-bold text-white">{state.ket}</div>
+                    <div className="text-xs font-mono opacity-90">
+                      Basis {state.basis} · {state.angle}
+                    </div>
+                    <div className="text-[10px] text-slate-400">{state.label}</div>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                onClick={() => onNavigate('simulation')}
+                className="w-full py-2 rounded-lg bg-[#0A0F1F]/90 hover:bg-cyan-950/60 border border-cyan-500/25 hover:border-cyan-400/60 text-xs font-mono text-cyan-300 flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <span>{language === 'th' ? 'ทดลองส่งโฟตอนจริง →' : 'Launch Interactive Simulator →'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
