@@ -213,9 +213,13 @@ app.post('/api/ai/simulation-analysis', aiRateLimiter, async (req: Request, res:
 // Serve frontend with Vite middlewares in dev or static in production
 async function startServer() {
   if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.resolve(process.cwd(), 'dist')));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.resolve(process.cwd(), 'dist', 'index.html'));
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('/', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+    app.use((_req: Request, res: Response) => {
+      res.status(404).send('404 Not Found');
     });
   } else {
     const vite = await createViteServer({

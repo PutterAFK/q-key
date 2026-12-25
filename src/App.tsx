@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Sparkles } from 'lucide-react';
 import { NavigationPage } from './types';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
@@ -9,20 +9,20 @@ import { Navbar } from './components/navigation/Navbar';
 import { Footer } from './components/navigation/Footer';
 import { AiAssistantModal } from './components/ai/AiAssistantModal';
 
-// Views
+// Keep HomeView eager for fast initial load; lazy-load all other views
 import { HomeView } from './views/HomeView';
-import { LearningPathView } from './views/LearningPathView';
-import { SimulationView } from './views/SimulationView';
-import { MessageDecoderView } from './views/MessageDecoderView';
-import { MissionsView } from './views/MissionsView';
-import { ApplicationsView } from './views/ApplicationsView';
-import { AssessmentView } from './views/AssessmentView';
-import { AchievementsView } from './views/AchievementsView';
-import { ResearchView } from './views/ResearchView';
-import { LearningDashboardView } from './views/LearningDashboardView';
-import { AdminDashboardView } from './views/AdminDashboardView';
-import { CertificateVerificationView } from './views/CertificateVerificationView';
-import { QKeyAiView } from './views/QKeyAiView';
+const LearningPathView = lazy(() => import('./views/LearningPathView').then(m => ({ default: m.LearningPathView })));
+const SimulationView = lazy(() => import('./views/SimulationView').then(m => ({ default: m.SimulationView })));
+const MessageDecoderView = lazy(() => import('./views/MessageDecoderView').then(m => ({ default: m.MessageDecoderView })));
+const MissionsView = lazy(() => import('./views/MissionsView').then(m => ({ default: m.MissionsView })));
+const ApplicationsView = lazy(() => import('./views/ApplicationsView').then(m => ({ default: m.ApplicationsView })));
+const AssessmentView = lazy(() => import('./views/AssessmentView').then(m => ({ default: m.AssessmentView })));
+const AchievementsView = lazy(() => import('./views/AchievementsView').then(m => ({ default: m.AchievementsView })));
+const ResearchView = lazy(() => import('./views/ResearchView').then(m => ({ default: m.ResearchView })));
+const LearningDashboardView = lazy(() => import('./views/LearningDashboardView').then(m => ({ default: m.LearningDashboardView })));
+const AdminDashboardView = lazy(() => import('./views/AdminDashboardView').then(m => ({ default: m.AdminDashboardView })));
+const CertificateVerificationView = lazy(() => import('./views/CertificateVerificationView').then(m => ({ default: m.CertificateVerificationView })));
+const QKeyAiView = lazy(() => import('./views/QKeyAiView').then(m => ({ default: m.QKeyAiView })));
 import { loadAssessmentState } from './services/assessmentStore';
 
 function AppContent() {
@@ -68,6 +68,13 @@ function AppContent() {
 
       {/* Main Content Viewport */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+        <Suspense
+          fallback={
+            <div className="py-20 text-center text-sm font-mono text-zinc-400">
+              Loading module...
+            </div>
+          }
+        >
         {currentPage === 'home' && (
           <HomeView
             onNavigate={handleNavigate}
@@ -150,6 +157,7 @@ function AppContent() {
         {currentPage === 'qkey-ai' && (
           <QKeyAiView onNavigate={handleNavigate} />
         )}
+        </Suspense>
       </main>
 
       {/* Persistent Floating Q-KEY AI Button */}
