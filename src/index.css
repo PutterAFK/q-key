@@ -65,25 +65,22 @@
   animation: none;
 }
 
-/* Light theme support (clean explicit colors for high contrast) */
-html.light body {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
+/* Light theme support (clean explicit colors with visible borders & depth) */
+html.light body,
 html.light .min-h-screen {
-  background-color: #f8fafc !important;
+  background-color: #eef2f6 !important;
   color: #0f172a !important;
 }
 
 html.light header {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-color: #e2e8f0 !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
 }
 
 html.light footer {
   background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
+  border-top: 1px solid #cbd5e1 !important;
 }
 
 html.light .quantum-grid {
@@ -92,7 +89,8 @@ html.light .quantum-grid {
     linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
 }
 
-/* Surfaces */
+/* Cards & Panels — crisp white with visible slate borders & subtle shadow */
+html.light section,
 html.light .bg-\[\#0b0c0f\],
 html.light .bg-\[\#0A0F1F\],
 html.light .bg-\[\#080D1B\],
@@ -107,20 +105,51 @@ html.light .bg-slate-900,
 html.light .quantum-card {
   background-color: #ffffff !important;
   background-image: none !important;
-  border-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Nested boxes inside cards get a soft tint so borders stand out clearly */
+html.light main section .bg-\[\#0b0c0f\],
+html.light main section .bg-\[\#0A0F1F\],
+html.light main section .bg-\[\#080D1B\],
+html.light main section .bg-\[\#12141a\] {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+/* Inputs, selects, textareas — clearly bordered */
+html.light input:not([type='range']):not([type='checkbox']):not([type='radio']),
+html.light textarea,
+html.light select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #94a3b8 !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #64748b !important;
 }
 
 html.light .hover\:bg-zinc-800:hover,
 html.light .hover\:bg-slate-800:hover,
 html.light .quantum-card:hover {
   background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
+  border-color: #94a3b8 !important;
 }
 
-/* Primary light buttons become dark buttons in light mode */
+/* Primary light buttons become crisp dark buttons in light mode */
 html.light .bg-zinc-100 {
   background-color: #0f172a !important;
   color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+
+html.light .bg-zinc-100:hover {
+  background-color: #1e293b !important;
 }
 
 /* Readable dark text */
@@ -148,14 +177,28 @@ html.light .text-slate-500 {
   color: #475569 !important;
 }
 
-/* Hairline borders */
+/* Keep crisp white text inside dark primary buttons & colored badges */
+html.light .bg-zinc-100 span,
+html.light .bg-zinc-100 svg,
+html.light .bg-cyan-400,
+html.light .bg-sky-500,
+html.light .bg-emerald-600 {
+  color: #ffffff !important;
+}
+
+/* Visible borders everywhere */
 html.light .border-white\/\[0\.08\],
 html.light .border-white\/\[0\.06\],
 html.light .border-white\/10,
 html.light .border-white\/15,
 html.light .border-slate-800,
-html.light .border-slate-700 {
-  border-color: #e2e8f0 !important;
+html.light .border-slate-700,
+html.light .border-cyan-500\/20,
+html.light .border-cyan-500\/30,
+html.light .border-cyan-500\/40,
+html.light .border-purple-500\/30,
+html.light .border-purple-500\/40 {
+  border-color: #cbd5e1 !important;
 }
 
 @media print {
