@@ -34,44 +34,42 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
     <div className="space-y-14 lg:space-y-20 py-8">
       
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#111A2E] via-[#0D1527] to-[#0A0F1F] border border-cyan-500/20 p-6 sm:p-10 lg:p-14 shadow-[0_0_50px_rgba(0,229,255,0.06)]">
-        {/* Subtle quantum grid + ambient glow */}
-        <div className="absolute inset-0 quantum-grid pointer-events-none opacity-80" />
-        <div className="absolute -top-24 right-1/4 w-96 h-96 bg-cyan-500/12 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 right-0 w-80 h-80 bg-purple-500/12 rounded-full blur-3xl pointer-events-none" />
+      <section className="relative overflow-hidden rounded-2xl bg-[#12141a] border border-white/[0.08] p-6 sm:p-10 lg:p-14">
+        {/* Subtle editorial grid */}
+        <div className="absolute inset-0 quantum-grid pointer-events-none opacity-70" />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             {user && (
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-xs text-emerald-300 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-white/10 text-xs text-zinc-300 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 <span>
                   {language === 'th' ? `ยินดีต้อนรับ, ${user.displayName}` : `Welcome back, ${user.displayName}`}
                 </span>
               </div>
             )}
 
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-cyan-950/80 border border-cyan-500/30 text-xs font-mono text-cyan-300">
-              <Atom className="w-3.5 h-3.5 text-cyan-400" />
+            <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+              <Atom className="w-3.5 h-3.5 text-sky-400" />
               <span>{t('home.badge')}</span>
             </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.2]" style={{ textWrap: 'balance' }}>
+          <h1 className="text-3xl sm:text-5xl font-bold text-zinc-100 tracking-tight leading-[1.15]" style={{ textWrap: 'balance' }}>
             {t('home.hero_title_1')}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-purple-400">
+            <span className="text-sky-400">
               {t('home.hero_title_accent')}
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+          <p className="text-base text-zinc-400 leading-relaxed max-w-xl">
             {t('home.hero_desc')}
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-4">
+          <div className="pt-2 flex flex-wrap items-center gap-3">
             {!isPreTestCompleted ? (
               <button
                 onClick={() => onNavigate('assessment')}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 text-slate-950 font-bold text-sm flex items-center gap-2 shadow-[0_0_25px_rgba(0,229,255,0.35)] transition-all"
+                className="px-5 py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm flex items-center gap-2 transition-colors"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{language === 'th' ? 'ทำแบบทดสอบก่อนเรียน (Pre-Test)' : 'Step 1: Take Pre-Test Diagnostic'}</span>
@@ -80,7 +78,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
             ) : (
               <button
                 onClick={() => onNavigate('learning-path')}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 text-slate-950 font-bold text-sm flex items-center gap-2 shadow-[0_0_25px_rgba(0,229,255,0.35)] transition-all"
+                className="px-5 py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-sm flex items-center gap-2 transition-colors"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{t('home.btn_start_learning')}</span>
@@ -90,17 +88,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
 
             <button
               onClick={() => onNavigate('simulation')}
-              className="px-6 py-3 rounded-xl bg-[#152238] hover:bg-[#1A2C49] text-white border border-cyan-500/30 hover:border-cyan-400 font-semibold text-sm flex items-center gap-2 transition-all shadow-sm"
+              className="px-5 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-100 border border-white/10 font-medium text-sm flex items-center gap-2 transition-colors"
             >
-              <Cpu className="w-4 h-4 text-cyan-400" />
+              <Cpu className="w-4 h-4 text-zinc-400" />
               <span>{t('home.btn_explore_bb84')}</span>
             </button>
 
             <button
               onClick={() => onNavigate('qkey-ai')}
-              className="px-4 py-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 border border-purple-500/30 font-medium text-sm flex items-center gap-2 transition-all hover:border-purple-400"
+              className="px-4 py-2.5 rounded-lg text-zinc-400 hover:text-zinc-100 font-medium text-sm flex items-center gap-2 transition-colors"
             >
-              <Sparkles className="w-4 h-4 text-purple-400" />
+              <Sparkles className="w-4 h-4" />
               <span>{t('home.btn_launch_ai')}</span>
             </button>
           </div>
@@ -118,44 +116,42 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenAi }) => {
           </div>
           </div>
 
-          {/* Right-side Quantum BB84 Visual Card */}
+          {/* Right-side Clean BB84 Reference Card */}
           <div className="lg:col-span-5">
-            <div className="quantum-card animate-float-slow rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="rounded-xl bg-[#0b0c0f] border border-white/[0.08] p-5 space-y-4">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-cyan-300 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                  BB84 Live States
-                </span>
-                <span className="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">
+                <span className="text-zinc-300">BB84 Polarization States</span>
+                <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/10 text-zinc-400">
                   QBER &lt; 11%
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { ket: '|0⟩', angle: '0°', basis: '+', label: 'Horizontal', color: 'text-cyan-300 border-cyan-500/30 bg-cyan-950/30' },
-                  { ket: '|1⟩', angle: '90°', basis: '+', label: 'Vertical', color: 'text-sky-300 border-sky-500/30 bg-sky-950/30' },
-                  { ket: '|+⟩', angle: '45°', basis: '×', label: 'Diagonal +', color: 'text-purple-300 border-purple-500/30 bg-purple-950/30' },
-                  { ket: '|-⟩', angle: '135°', basis: '×', label: 'Diagonal -', color: 'text-indigo-300 border-indigo-500/30 bg-indigo-950/30' },
+                  { ket: '|0⟩', angle: '0°', basis: '+', label: 'Horizontal' },
+                  { ket: '|1⟩', angle: '90°', basis: '+', label: 'Vertical' },
+                  { ket: '|+⟩', angle: '45°', basis: '×', label: 'Diagonal +' },
+                  { ket: '|-⟩', angle: '135°', basis: '×', label: 'Diagonal -' },
                 ].map((state) => (
                   <div
                     key={state.ket}
-                    className={`rounded-xl border p-3.5 text-center space-y-1 transition-transform hover:scale-[1.03] ${state.color}`}
+                    className="rounded-lg bg-[#12141a] border border-white/[0.06] hover:border-white/15 p-3.5 text-center space-y-1 transition-colors"
                   >
-                    <div className="text-lg font-mono font-bold text-white">{state.ket}</div>
-                    <div className="text-xs font-mono opacity-90">
-                      Basis {state.basis} · {state.angle}
+                    <div className="text-lg font-mono font-semibold text-zinc-100">{state.ket}</div>
+                    <div className="text-xs font-mono text-zinc-400">
+                      {state.basis} · {state.angle}
                     </div>
-                    <div className="text-[10px] text-slate-400">{state.label}</div>
+                    <div className="text-[11px] text-zinc-500">{state.label}</div>
                   </div>
                 ))}
               </div>
 
               <button
                 onClick={() => onNavigate('simulation')}
-                className="w-full py-2 rounded-lg bg-[#0A0F1F]/90 hover:bg-cyan-950/60 border border-cyan-500/25 hover:border-cyan-400/60 text-xs font-mono text-cyan-300 flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5 transition-colors"
               >
-                <span>{language === 'th' ? 'ทดลองส่งโฟตอนจริง →' : 'Launch Interactive Simulator →'}</span>
+                <span>{language === 'th' ? 'เปิดห้องทดลองจำลอง BB84' : 'Open BB84 Simulator'}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-400" />
               </button>
             </div>
           </div>

@@ -64,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#0A0F1F]/90 backdrop-blur-md border-b border-cyan-500/15">
+    <header className="sticky top-0 z-40 bg-[#0b0c0f]/90 backdrop-blur-md border-b border-white/[0.08]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         
         {/* Zone 1: Brand Wordmark */}
@@ -73,12 +73,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => handleSelectPage('home')}
             className="flex items-center gap-2.5 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md"
           >
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400/20 to-purple-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 group-hover:border-cyan-300 transition-colors shadow-[0_0_15px_rgba(0,229,255,0.15)]">
-              <Atom className="w-5 h-5 animate-pulse" />
+            <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-100 group-hover:border-white/25 transition-colors">
+              <Atom className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-bold text-lg tracking-wider text-white flex items-center gap-1.5">
-                {t('nav.brand')} <span className="text-[10px] tracking-normal px-1.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 font-mono">{t('nav.qkd_lab')}</span>
+              <span className="font-semibold text-base tracking-tight text-zinc-100 flex items-center gap-2">
+                {t('nav.brand')} <span className="text-[10px] tracking-normal px-1.5 py-0.5 rounded bg-zinc-900 border border-white/10 text-zinc-400 font-mono">{t('nav.qkd_lab')}</span>
               </span>
             </div>
           </button>
@@ -188,7 +188,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={() => handleSelectPage('simulation')}
-            className="px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 rounded-md hover:from-cyan-300 hover:to-sky-300 transition-all shadow-[0_0_14px_rgba(0,229,255,0.3)] whitespace-nowrap"
+            className="px-3.5 py-1.5 text-xs font-medium text-zinc-950 bg-zinc-100 rounded-md hover:bg-white transition-colors whitespace-nowrap"
           >
             {t('nav.launch_lab')}
           </button>

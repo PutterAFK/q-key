@@ -56,7 +56,7 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0F1F] text-slate-200 flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen bg-[#0b0c0f] text-zinc-200 flex flex-col font-sans selection:bg-sky-500/30 selection:text-sky-100">
       
       {/* Top Navbar with Language Switcher */}
       <Navbar
@@ -152,16 +152,14 @@ function AppContent() {
       </main>
 
       {/* Persistent Floating Q-KEY AI Button */}
-      <div className="fixed bottom-6 right-6 z-40">
+      <div className="fixed bottom-6 right-6 z-40 print:hidden">
         <button
           onClick={() => setIsAiOpen(true)}
-          className="group relative flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 text-white font-bold text-xs shadow-[0_0_25px_rgba(0,229,255,0.4)] hover:shadow-[0_0_35px_rgba(168,85,247,0.6)] hover:scale-105 transition-all duration-300"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-100 border border-white/15 hover:border-white/30 font-medium text-xs shadow-lg transition-colors"
           aria-label="Open Q-KEY Scientific AI Assistant"
         >
-          <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-200 animate-spin" style={{ animationDuration: '6s' }} />
-          </div>
-          <span className="tracking-wide">{t('nav.ask_ai')}</span>
+          <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+          <span>{t('nav.ask_ai')}</span>
         </button>
       </div>
 
