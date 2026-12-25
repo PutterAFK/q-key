@@ -65,31 +65,97 @@
   animation: none;
 }
 
-/* Light theme support (for classroom projectors / bright reading) */
+/* Light theme support (clean explicit colors for high contrast) */
 html.light body {
-  background-color: #f4f4f5;
-  color: #18181b;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.light .min-h-screen {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
 }
 
 html.light header {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  border-color: #e4e4e7 !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light footer {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
 }
 
 html.light .quantum-grid {
   background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
 }
 
-html.light main {
-  filter: invert(0.92) hue-rotate(180deg);
+/* Surfaces */
+html.light .bg-\[\#0b0c0f\],
+html.light .bg-\[\#0A0F1F\],
+html.light .bg-\[\#080D1B\],
+html.light .bg-\[\#12141a\],
+html.light .bg-\[\#111A2E\],
+html.light .bg-\[\#0D1528\],
+html.light .bg-\[\#0D1527\],
+html.light .bg-\[\#0F172A\],
+html.light .bg-\[\#152238\],
+html.light .bg-zinc-900,
+html.light .bg-slate-900,
+html.light .quantum-card {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #e2e8f0 !important;
 }
 
-html.light main img,
-html.light main svg,
-html.light #qkey-printable-certificate {
-  filter: invert(1) hue-rotate(180deg);
+html.light .hover\:bg-zinc-800:hover,
+html.light .hover\:bg-slate-800:hover,
+html.light .quantum-card:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Primary light buttons become dark buttons in light mode */
+html.light .bg-zinc-100 {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+/* Readable dark text */
+html.light .text-white,
+html.light .text-zinc-100,
+html.light .text-zinc-200,
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #0f172a !important;
+}
+
+html.light .text-zinc-300,
+html.light .text-slate-300,
+html.light .text-cyan-200,
+html.light .text-cyan-300,
+html.light .text-sky-300,
+html.light .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+html.light .text-zinc-400,
+html.light .text-slate-400,
+html.light .text-zinc-500,
+html.light .text-slate-500 {
+  color: #475569 !important;
+}
+
+/* Hairline borders */
+html.light .border-white\/\[0\.08\],
+html.light .border-white\/\[0\.06\],
+html.light .border-white\/10,
+html.light .border-white\/15,
+html.light .border-slate-800,
+html.light .border-slate-700 {
+  border-color: #e2e8f0 !important;
 }
 
 @media print {
