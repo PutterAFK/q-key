@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { NavigationPage } from './types';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { LoginModal } from './components/auth/LoginModal';
 import { Navbar } from './components/navigation/Navbar';
 import { Footer } from './components/navigation/Footer';
@@ -181,10 +182,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

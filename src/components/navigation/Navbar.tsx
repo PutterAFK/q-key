@@ -15,11 +15,14 @@ import {
   ChevronDown,
   Sparkles,
   User,
-  LogOut
+  LogOut,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { NavigationPage } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface NavbarProps {
@@ -35,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { t, language } = useLanguage();
   const { user, openLoginModal, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
 
@@ -146,6 +150,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           
           {/* Language Switcher in top bar */}
           <LanguageSwitcher />
+
+          {/* Light / Dark Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            className="p-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300 hover:text-white transition-colors"
+            title={theme === 'dark' ? (language === 'th' ? 'สลับเป็นโหมดสว่าง' : 'Switch to Light Mode') : (language === 'th' ? 'สลับเป็นโหมดมืด' : 'Switch to Dark Mode')}
+            aria-label="Toggle color theme"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          </button>
 
           {/* Learner Login / Profile */}
           {user ? (

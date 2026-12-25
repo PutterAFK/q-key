@@ -37,6 +37,8 @@ import { PhotonTransmission, SimulationMode, QuantumBasis } from '../types';
 import { generateBB84Photons, computeSimulationMetrics } from '../services/bb84Engine';
 import { useLanguage } from '../context/LanguageContext';
 import { saveLiveSimulationState } from '../services/simulationStateStore';
+import { QberDistanceCalculator } from '../components/simulation/QberDistanceCalculator';
+import { ProtocolComparisonCard } from '../components/simulation/ProtocolComparisonCard';
 
 interface SimulationViewProps {
   onOpenAi: () => void;
@@ -1569,6 +1571,12 @@ export const SimulationView: React.FC<SimulationViewProps> = ({
           )}
         </section>
       )}
+
+      {/* Interactive QBER vs Distance Calculator */}
+      <QberDistanceCalculator />
+
+      {/* BB84 vs E91 Protocol Comparison */}
+      <ProtocolComparisonCard />
 
     </div>
   );
